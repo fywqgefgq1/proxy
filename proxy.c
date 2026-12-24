@@ -154,6 +154,17 @@ int execute_response(args_t* args, response_send_context_t* ctx)
     ctx->cache_entry = malloc(sizeof(cache_entry_t));
     ctx->cache_entry->key.method = method;
     ctx->cache_entry->key.url = url;
+
+    cache_entry_t* existing_entry = find_in_cache_map(cache_map, ctx->cache_entry->key);
+    if (existing_entry != NULL)
+    {
+        free_cache_entry(existing_entry); 
+        args->method = NULL; 
+        args->url = NULL;
+
+        goto send_block;
+    }
+
     args->method = NULL;
     args->url = NULL;
 
@@ -174,6 +185,9 @@ int execute_response(args_t* args, response_send_context_t* ctx)
         return -1;
     } 
     ctx->cache_added = 1;
+
+    send_block: 
+
     if (send_whole(conn, ctx->resp_buffer, resp_bytes) == -1)
     {
         perror("send to client fail");
@@ -237,7 +251,7 @@ int main(int argc, char* argv[])
 
     memset(&addr, 0, addr_len);
     addr.sin_family = AF_INET;
-    addr.sin_port = htons(PORT);
+    addr.sin_port = htons(port);
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
 
     if (bind(listen_fd, (struct sockaddr *)&addr, addr_len) < 0) 
